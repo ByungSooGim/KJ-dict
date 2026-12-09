@@ -36,3 +36,7 @@ hf-edge-tts/
 # Exceptions: keep necessary files if needed
 !transcript_list.txt
 !ttah_entry.txt
+
+# Animation large local prototype files (keep lightweight HTML5 + web_assets only)
+animation_9x16/*.mp4
+animation_9x16/previews/

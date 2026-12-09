@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>할배요, 경주말은 왜 노래 같아요? — 경주 사투리 애니메이션</title>
+<style>
+  :root {
+    --amber: #d87f2a;
+    --sky: #338ce0;
+    --green: #339c62;
+    --purple: #7d52c4;
+    --cream: #fffdf7;
+    --ink: #24262c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: radial-gradient(circle at top, #f7ead7, #e5d2b8);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+    color: var(--ink);
+  }
+
+  /* 9:16 반응형 무대 */
+  .stage-wrap {
+    position: relative;
+    width: min(100vw, calc(100vh * 9 / 16));
+    height: min(100vh, calc(100vw * 16 / 9));
+    max-height: 100dvh;
+    background: #fdf6ea;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(60, 42, 22, 0.35);
+    user-select: none;
+  }
+  @media (max-width: 540px) {
+    .stage-wrap { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; }
+  }
+
+  /* 수채화 배경 레이어 (부드러운 크로스페이드 + 켄번즈 줌) */
+  .bg-layer {
+    position: absolute; inset: 0;
+    background-size: cover; background-position: center;
+    opacity: 0;
+    transform: scale(1.0);
+    transition: opacity 0.75s ease;
+    will-change: opacity, transform;
+  }
+  .bg-layer.active {
+    opacity: 1;
+    animation: kenBurns 16s ease-in-out infinite alternate;
+  }
+  @keyframes kenBurns {
+    0% { transform: scale(1.00) translateY(0%); }
+    100% { transform: scale(1.06) translateY(-1.2%); }
+  }
+
+  /* 상단 진행바 + 장면 헤더 */
+  .top-progress {
+    position: absolute; top: 0; left: 0; right: 0; height: 6px;
+    background: rgba(255,255,255,0.45); z-index: 30; cursor: pointer;
+  }
+  .top-progress-fill {
+    height: 100%; width: 0%;
+    background: var(--amber);
+    transition: width 0.1s linear, background 0.4s ease;
+  }
+  .scene-header {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 25;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: var(--amber);
+    color: #fff; font-weight: 800; font-size: clamp(12px, 3.2vw, 15px);
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    transition: background 0.4s ease;
+  }
+
+  /* 중앙 인터랙티브 오버레이 무대 */
+  .overlay-stage {
+    position: absolute;
+    top: 56px; left: 14px; right: 14px; bottom: 26%;
+    z-index: 20;
+    pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  .card {
+    background: rgba(255, 253, 247, 0.94);
+    border: 3px solid var(--amber);
+    border-radius: 20px;
+    padding: 12px 16px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(80, 56, 28, 0.18);
+    animation: popIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes pulseRing {
+    0%, 100% { transform: scale(1); opacity: 0.95; }
+    50% { transform: scale(1.22); opacity: 0.55; }
+  }
+
+  .title-main { font-size: clamp(16px, 4.6vw, 22px); font-weight: 900; color: #9c4a12; line-height: 1.3; }
+  .title-sub { font-size: clamp(11px, 3vw, 14px); color: #5b554c; margin-top: 4px; font-weight: 600; }
+
+  .stat-row { display: flex; gap: 10px; margin-top: 10px; }
+  .stat-box {
+    flex: 1; background: #fff; border-radius: 14px; padding: 10px 6px;
+    border: 2px solid #e6b256;
+  }
+  .stat-box.blue { border-color: #6ab0e8; }
+  .stat-num { font-size: clamp(20px, 5.5vw, 28px); font-weight: 900; color: #c96c1b; }
+  .stat-box.blue .stat-num { color: #2b7bc4; }
+  .stat-lbl { font-size: clamp(11px, 2.8vw, 13px); color: #665b4e; font-weight: 700; margin-top: 2px; }
+
+  .chip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+  .chip {
+    background: #fffaf0; border: 2px solid #dfa042; color: #964912;
+    padding: 5px 10px; border-radius: 999px;
+    font-size: clamp(11px, 3vw, 14px); font-weight: 800;
+    animation: floatY 2.6s ease-in-out infinite;
+  }
+  .chip:nth-child(2) { animation-delay: 0.3s; }
+  .chip:nth-child(3) { animation-delay: 0.6s; }
+  .chip:nth-child(4) { animation-delay: 0.9s; }
+
+  /* 장면 2 비교 카드 */
+  .split-row { display: flex; gap: 10px; width: 100%; margin-top: 6px; }
+  .split-card {
+    flex: 1; border-radius: 18px; padding: 12px 8px; text-align: center;
+    background: rgba(255,255,255,0.94);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+    animation: popIn 0.35s ease both;
+  }
+  .split-card.ox { border: 3px solid #3592e0; background: rgba(235, 247, 255, 0.95); }
+  .split-card.wh { border: 3px solid #e06d32; background: rgba(255, 242, 230, 0.95); }
+  .big-ending { font-size: clamp(26px, 7vw, 36px); font-weight: 900; margin: 4px 0; }
+  .ox .big-ending { color: #1d6fc2; }
+  .wh .big-ending { color: #cc4c1b; }
+  .ex-line { font-size: clamp(11px, 3vw, 14px); font-weight: 700; color: #333; margin-top: 4px; }
+
+  /* 장면 3 발음 공장 카드 */
+  .factory-stack {
+    width: 100%; margin-top: auto; margin-bottom: auto;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .archaic-txt {
+    font-family: "HCR Batang", "HANBatang", "Malgun Gothic", serif;
+    font-weight: 800;
+  }
+  .pitch-card {
+    flex: 1; border-radius: 18px; padding: 10px 8px; text-align: center;
+    background: rgba(255,255,255,0.95); border: 3px solid #ccc;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .pitch-card.hl { border-color: #2c8ae0; }
+  .pitch-card.hh { border-color: #e0662a; }
+  .pitch-card.lit { transform: scale(1.05); box-shadow: 0 0 0 4px rgba(255, 204, 64, 0.75), 0 10px 24px rgba(0,0,0,0.2); }
+
+  .seal {
+    width: 190px; height: 190px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff4be, #f2c046);
+    border: 6px solid #c98614;
+    box-shadow: 0 12px 30px rgba(150, 90, 10, 0.35);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    margin: auto;
+    animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .seal-pct { font-size: 40px; font-weight: 900; color: #a83212; line-height: 1.05; }
+
+  /* 장면 4 스마트폰 목업 */
+  .phone-frame {
+    position: relative;
+    height: 78%; aspect-ratio: 9 / 15.5;
+    background: #232731; border-radius: 28px;
+    padding: 14px 8px 12px;
+    box-shadow: 0 14px 36px rgba(25, 28, 38, 0.38);
+    margin-top: 8px;
+    display: flex; align-items: center; justify-content: center;
+    animation: popIn 0.35s ease both;
+  }
+  .phone-screen {
+    width: 100%; height: 100%; border-radius: 18px;
+    overflow: hidden; background: #fff; position: relative;
+  }
+  .phone-screen img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .tap-ring {
+    position: absolute; width: 42px; height: 42px; border-radius: 50%;
+    border: 4px solid #ef4444; background: rgba(239, 68, 68, 0.16);
+    transform: translate(-50%, -50%);
+    animation: pulseRing 1.1s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* 하단 자막 카드 */
+  .subtitle-box {
+    position: absolute; left: 12px; right: 12px; bottom: 56px;
+    z-index: 25;
+    background: rgba(255, 253, 248, 0.95);
+    border: 3px solid var(--amber);
+    border-radius: 18px;
+    padding: 18px 12px 12px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(45, 32, 16, 0.22);
+    transition: border-color 0.3s ease;
+  }
+  .speaker-pill {
+    position: absolute; top: -14px; left: 16px;
+    padding: 4px 14px; border-radius: 999px;
+    background: var(--amber); color: #fff;
+    font-size: clamp(11px, 3vw, 13px); font-weight: 800;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+    transition: background 0.3s ease;
+  }
+  .sub-text {
+    font-size: clamp(13px, 3.8vw, 18px);
+    font-weight: 800; line-height: 1.45;
+    color: #202228;
+    white-space: pre-line;
+    word-break: keep-all;
+  }
+
+  /* 하단 컨트롤 바 */
+  .controls {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 48px;
+    z-index: 30;
+    background: rgba(34, 30, 26, 0.92);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 10px; gap: 6px;
+    color: #fff;
+  }
+  .ctrl-btn {
+    background: rgba(255,255,255,0.14); color: #fff; border: none;
+    border-radius: 10px; padding: 6px 10px;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctrl-btn:hover { background: rgba(255,255,255,0.26); }
+  .ctrl-btn.primary { background: #e88b2e; }
+  .ctrl-btn.scene-on { background: #3b96e8; }
+  .scene-pills { display: flex; gap: 4px; }
+  .time-txt { font-size: 11px; color: #ddd; font-variant-numeric: tabular-nums; }
+
+  /* 시작 화면 오버레이 (모바일 자동재생 정책 대응) */
+  .start-overlay {
+    position: absolute; inset: 0; z-index: 40;
+    background: linear-gradient(to bottom, rgba(35, 24, 14, 0.28), rgba(35, 24, 14, 0.72));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; color: #fff;
+  }
+  .start-overlay.hidden { display: none; }
+  .start-card {
+    background: rgba(255, 252, 244, 0.96); color: #2b241d;
+    border-radius: 26px; padding: 24px 20px; width: 92%;
+    border: 4px solid #e09638;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.38);
+  }
+  .play-big-btn {
+    margin-top: 16px; width: 100%;
+    padding: 14px 20px; border: none; border-radius: 16px;
+    background: linear-gradient(135deg, #ea8b28, #d4651c);
+    color: #fff; font-size: 18px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(212, 101, 28, 0.4);
+  }
+  .back-dict-link {
+    display: inline-block; margin-top: 12px;
+    color: #6b4e32; font-size: 13px; font-weight: 700; text-decoration: none;
+  }
+</style>
+</head>
+<body>
+<div class="stage-wrap" id="stage">
+  <!-- 수채화 배경 6장 (사전 로드 + 크로스페이드) -->
+  <div class="bg-layer active" id="bg-scene1_hanok" style="background-image:url('web_assets/scene1_hanok.webp')"></div>
+  <div class="bg-layer" id="bg-scene1_timecapsule" style="background-image:url('web_assets/scene1_timecapsule.webp')"></div>
+  <div class="bg-layer" id="bg-scene2_watermelon" style="background-image:url('web_assets/scene2_watermelon.webp')"></div>
+  <div class="bg-layer" id="bg-scene2_fox_book" style="background-image:url('web_assets/scene2_fox_book.webp')"></div>
+  <div class="bg-layer" id="bg-scene3_factory" style="background-image:url('web_assets/scene3_factory.webp')"></div>
+  <div class="bg-layer" id="bg-scene4_ending" style="background-image:url('web_assets/scene4_ending.webp')"></div>
+
+  <!-- 최상단 진행률 바 -->
+  <div class="top-progress" id="progressBar" title="클릭하여 원하는 위치로 이동">
+    <div class="top-progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- 장면 헤더 배지 -->
+  <div class="scene-header" id="sceneHeader">장면 1 · 천년 고도 경주 타임캡슐</div>
+
+  <!-- 동적 오버레이 무대 -->
+  <div class="overlay-stage" id="overlayStage"></div>
+
+  <!-- 하단 자막 카드 -->
+  <div class="subtitle-box" id="subtitleBox">
+    <div class="speaker-pill" id="speakerPill">수안 (초3)</div>
+    <div class="sub-text" id="subText">할아버지 말은 왜 노래처럼 높았다 낮았다 해요?</div>
+  </div>
+
+  <!-- 하단 컨트롤 바 -->
+  <div class="controls">
+    <button class="ctrl-btn primary" id="btnPlayPause">▶ 재생</button>
+    <div class="scene-pills">
+      <button class="ctrl-btn" data-scene="1">1</button>
+      <button class="ctrl-btn" data-scene="2">2</button>
+      <button class="ctrl-btn" data-scene="3">3</button>
+      <button class="ctrl-btn" data-scene="4">4</button>
+    </div>
+    <button class="ctrl-btn" id="btnSpeed" title="재생 속도 변경">1.0x</button>
+    <span class="time-txt" id="timeTxt">0:00 / 3:29</span>
+    <a class="ctrl-btn" href="../index.html" style="text-decoration:none; background:#6d4bb5;">사전</a>
+  </div>
+
+  <!-- 시작 화면 -->
+  <div class="start-overlay" id="startOverlay">
+    <div class="start-card">
+      <div style="font-size:13px; font-weight:800; color:#c8721e; margin-bottom:6px;">《신라수도 경주지역 사투리 사전》 애니메이션</div>
+      <div style="font-size:21px; font-weight:900; color:#2b2118; line-height:1.35;">할배요, 경주말은 왜<br/>노래 같아요?</div>
+      <div style="font-size:13px; color:#5e5246; margin-top:8px; line-height:1.5;">
+        초3 손자 <b>수안이</b>와 경주 <b>할아버지</b>가 들려주는<br/>
+        경주말 발음의 비밀과 사전 사용법 (약 3분 30초)
+      </div>
+      <button class="play-big-btn" id="btnStart">▶ 애니메이션 시작하기</button>
+      <a class="back-dict-link" href="../index.html">← 경주 사투리 사전으로 돌아가기</a>
+    </div>
+  </div>
+</div>
+
+<audio id="masterAudio" preload="auto" src="web_assets/master_audio.mp3"></audio>
+
+<script>
+const TIMELINE = {"total_duration": 208.7, "fps": 30, "width": 1080, "height": 1920, "clips": [{"id": "s1_01", "scene": 1, "bg": "scene1_hanok.png", "speaker": "suan", "text": "할아버지! 할아버지 말은 왜 노래 부르는 것처럼 높았다 낮았다 해요? 게다가 이 사전엔 처음 보는 옛날 글자도 있어요!", "subtitle": "할아버지 말은 왜 노래처럼 높았다 낮았다 해요?\n처음 보는 옛날 글자도 있어요!", "visual_cue": "한옥 마당, 수안이가 태블릿을 들고 호기심 가득한 표정", "pause_after": 0.4, "audio_file": "audio/s1_01.wav", "duration": 7.488, "start": 0.3, "end": 7.788}, {"id": "s1_02", "scene": 1, "bg": "scene1_hanok.png", "speaker": "grandpa", "text": "하하, 우리 수안이가 억시기 중요한 걸 찾아냈구마! 천년 수도 경주말은 말이다, 육백 년 전 세종대왕님이 훈민정음 만드실 때 우리말이 고스란히 담긴 타임캡슐인기라.", "subtitle": "우리 수안이가 억시기 중요한 걸 찾아냈구마!\n경주말은 600년 전 우리말의 ‘타임캡슐’인기라.", "visual_cue": "할아버지가 껄껄 웃으며 손짓, ‘600년 타임캡슐’ 배지 팝업", "pause_after": 0.3, "audio_file": "audio/s1_02.wav", "duration": 11.664, "start": 7.988, "end": 19.652}, {"id": "s1_03", "scene": 1, "bg": "scene1_timecapsule.png", "speaker": "suan", "text": "우와, 타임캡슐이요?!", "subtitle": "우와, 타임캡슐이요?!", "visual_cue": "타임캡슐 두루마리 반짝임 전환", "pause_after": 0.3, "audio_file": "audio/s1_03.wav", "duration": 1.944, "start": 19.802, "end": 21.746}, {"id": "s1_04", "scene": 1, "bg": "scene1_timecapsule.png", "speaker": "grandpa", "text": "맞다 아이가! 요즘 서울말에선 사라진 말의 높낮이 성조랑, 옛한글 받침이 경주말엔 안죽도 살아 있거등. 그걸 사만 개가 넘는 단어랑 육만 개 예문으로 꾹꾹 눌러 담아 놓은 기 바로 이 사전이데이!", "subtitle": "말의 높낮이(성조)와 옛한글 받침이 안죽도 살아 있거등!\n41,005개 단어 · 60,310개 예문이 담긴 사전이데이!", "visual_cue": "‘41,005 단어’, ‘60,310 예문’, 음표(′)와 옛받침(ᇹ·ᇬ) 둥둥 떠다님", "pause_after": 0.7, "audio_file": "audio/s1_04.wav", "duration": 13.632, "start": 21.896, "end": 35.528}, {"id": "s2_01", "scene": 2, "bg": "scene2_watermelon.png", "speaker": "suan", "text": "어? 할아버지, 이 사전 예문을 제 이름으로 바꿔 읽으니까 완전 내 이야기 같아요! 수안이 너거는 삼 학년 학생이 전부 메치나 대노?", "subtitle": "“수안이 너거는 삼 학년 학생이 전부 멫이나 대노?”\n(수안이 너희 학교는 3학년이 전부 몇이나 되니?)", "visual_cue": "평상 수박 먹방, 예문 카드 뿅 등장", "pause_after": 0.4, "audio_file": "audio/s2_01.wav", "duration": 8.4, "start": 35.878, "end": 44.278}, {"id": "s2_02", "scene": 2, "bg": "scene2_watermelon.png", "speaker": "suan", "text": "근데 할아버지, 아까 저한테는 수안아, 기림책 좋아하나? 하시고, 여기선 왜 메치나 대노? 해요? 끝말이 다르네요!", "subtitle": "“기림책 좋아하‘나’?” vs “멫이나 대‘노’?”\n왜 끝말이 달라요?", "visual_cue": "‘-나’와 ‘-노’에 빨간 동그라미 강조", "pause_after": 0.4, "audio_file": "audio/s2_02.wav", "duration": 8.928, "start": 44.478, "end": 53.406}, {"id": "s2_03", "scene": 2, "bg": "scene2_watermelon.png", "speaker": "grandpa", "text": "오, 우리 수안이 눈썰미가 대단한데! 경주말은 물어볼 때 끝말을 딱 구별해서 쓰는기라. 기림책 좋아하나? 처럼 응, 아니로 답하는 오엑스 질문엔 나! 삼 학년 학생이 메치나 대노? 머 묵었노? 처럼 설명해야 하는 주관식 질문엔 노를 붙이거등!", "subtitle": "O / X 질문엔 ‘-나’! (기림책 좋아하나?)\n[설명] 설명 질문엔 ‘-노’! (멫이나 대노? 머 묵었노?)", "visual_cue": "왼쪽 O/X 카드(-나), 오른쪽 주관식 카드(-노) 애니메이션", "pause_after": 0.4, "audio_file": "audio/s2_03.wav", "duration": 20.424, "start": 53.606, "end": 74.03}, {"id": "s2_04", "scene": 2, "bg": "scene2_watermelon.png", "speaker": "suan", "text": "아하! 오엑스 문제는 나, 주관식 문제는 노! 시험 문제 같아서 한 번에 외워졌어요!", "subtitle": "아하! O/X 문제는 ‘-나’, 주관식 문제는 ‘-노’!\n한 번에 외워졌어요!", "visual_cue": "수안이 머리 위 전구 반짝! 딩동 효과", "pause_after": 0.4, "audio_file": "audio/s2_04.wav", "duration": 6.36, "start": 74.23, "end": 80.59}, {"id": "s2_05", "scene": 2, "bg": "scene2_fox_book.png", "speaker": "grandpa", "text": "하하, 기가 막히게 잘 아네! 옛날 우리말 모습도 참 정겹데이. 그림책은 기림책, 수수께끼는 수리저까이, 여우는 여시라 카고, 수안이 자아느 기림책만 갖다 주머 그렇기 좋와합디더. 이렇게 면은 머, 게는 기, 어른께는 고맙심더, 오이소 하고 말한단다.", "subtitle": "그림책→기림책 · 수수께끼→수리저까이 · 여우→여시\n“수안이 자아느 기림책만 갖다 주머 그렇기 좋와합디더.”", "visual_cue": "여우(여시)가 그림책(기림책) 보는 수채화 + 문법 꼬리표(-머, -기, -심더)", "pause_after": 0.7, "audio_file": "audio/s2_05.wav", "duration": 19.128, "start": 80.79, "end": 99.918}, {"id": "s3_01", "scene": 3, "bg": "scene3_factory.png", "speaker": "suan", "text": "할아버지, 그럼 예문 밑에 있는 이 대괄호 소리는 누가 다 적은 거예요?", "subtitle": "예문 밑에 있는 [대괄호] 발음은\n누가 다 적은 거예요?", "visual_cue": "발음 변신 공장 내부로 줌인!", "pause_after": 0.3, "audio_file": "audio/s3_01.wav", "duration": 4.224, "start": 100.268, "end": 104.492}, {"id": "s3_02", "scene": 3, "bg": "scene3_factory.png", "speaker": "grandpa", "text": "컴퓨터 속에 똑똑한 경주말 발음 공장이 있거등! 문장이 쑥 들어가머 딱 세 단계로 변신하는기라.", "subtitle": "똑똑한 ‘경주말 발음 공장’이\n딱 3단계로 변신시켜 주는기라!", "visual_cue": "컨베이어 벨트 가동, 문장 블록 진입", "pause_after": 0.4, "audio_file": "audio/s3_02.wav", "duration": 7.32, "start": 104.642, "end": 111.962}, {"id": "s3_03", "scene": 3, "bg": "scene3_factory.png", "speaker": "grandpa", "text": "첫째, 이웃 글자끼리 부딪히는 소리랑 어려운 옛받침을 우리가 말하는 대로 부드럽게 풀어 줘. 학년은 항년, 전부는 점부, 옛받침 커띠더처럼! 둘째, 말을 쪼개서 높낮이 음표랑 사암, 바암 같은 길게 끄는 소리를 척척 붙여 주지.", "subtitle": "① 이웃 소리·옛받침 풀기: 학년→항년, 전부→점부, 커ᇹ디더→커띠더\n② 음표(′)·긴 소리 붙이기: [수′아니 너거′는 사암′ 항년… 대′노?]", "visual_cue": "1단계·2단계 컨베이어 벨트 위에서 글자가 실시간 변신", "pause_after": 0.4, "audio_file": "audio/s3_03.wav", "duration": 16.152, "start": 112.162, "end": 128.314}, {"id": "s3_04", "scene": 3, "bg": "scene3_factory.png", "speaker": "grandpa", "text": "셋째, 경주 사람은 쌀도 살이라 캐서 사다랑 싸다가 글자는 같아지거등? 대신 높낮이로 뜻을 딱 구별해 주는기라!", "subtitle": "③ 경주말엔 ‘ㅆ → ㅅ’! ‘쌀’도 ‘살’!\n대신 ‘사다’ vs ‘싸다’를 음높이로 구별!", "visual_cue": "3단계: ㅆ→ㅅ 변신 + 사다/싸다 음높이 비교 그래프 등장", "pause_after": 0.3, "audio_file": "audio/s3_04.wav", "duration": 8.544, "start": 128.514, "end": 137.058}, {"id": "s3_05_demo", "scene": 3, "bg": "scene3_factory.png", "speaker": "gyeongju_demo", "custom_pitch_demo": true, "text": "사고, 사고", "subtitle": "사다(買): [사′고] (높-낮 ↘)\n싸다(包): [사′고′] (높-높 →)", "visual_cue": "음높이 곡선 애니메이션: 사′고(↘️) vs 사′고′(➡️) 성조 시연", "pause_after": 0.4, "audio_file": "audio/s3_05_demo.wav", "duration": 3.498, "start": 137.208, "end": 140.706}, {"id": "s3_06", "scene": 3, "bg": "scene3_factory.png", "speaker": "suan", "text": "우와! 정말 높낮이가 다르게 들려요! 마지막에 할아버지 진짜 목소리랑도 맞춰 봐요?", "subtitle": "우와! 진짜 높낮이가 달라요!\n할아버지 진짜 목소리랑도 맞춰 봐요?", "visual_cue": "수안이 감탄 + 99.8% 배지 준비", "pause_after": 0.3, "audio_file": "audio/s3_06.wav", "duration": 6.024, "start": 140.906, "end": 146.93}, {"id": "s3_07", "scene": 3, "bg": "scene3_factory.png", "speaker": "grandpa", "text": "당연하지! 진짜 경주 어르신들 발음하고 일일이 맞춰 봐서 구십구 점 팔 퍼센트나 똑같이 만들어 낸 거란다.", "subtitle": "경주 어르신들 진짜 발음과 맞춰 봐서\n무려 99.8%나 똑같이 만들어 낸 거란다!", "visual_cue": "‘99.8% 정확도’ 황금 도장 쾅!", "pause_after": 0.7, "audio_file": "audio/s3_07.wav", "duration": 7.944, "start": 147.08, "end": 155.024}, {"id": "s4_01", "scene": 4, "bg": "scene4_dict_ui.png", "speaker": "suan", "text": "저도 지금 바로 해 볼래요! 수수께끼를 경주말로 찾으려면 어떡해요?", "subtitle": "‘수수께끼’를 경주말로 찾으려면 어떡해요?", "visual_cue": "실제 모바일 웹사전 화면 등장", "pause_after": 0.3, "audio_file": "audio/s4_01.wav", "duration": 4.56, "start": 155.374, "end": 159.934}, {"id": "s4_02", "scene": 4, "bg": "scene4_dict_ui.png", "speaker": "grandpa", "text": "억시기 쉬워! 위에 검색창이 두 개지? 사투리를 알머 왼쪽에, 모를 땐 오른쪽 표준어 검색에 수수께끼나 그림책을 치머 바로 나와. 어려운 옛한글은 옛자모 선택 버튼을 톡 눌러도 되고, 그냥 요즘 한글로 쳐도 알아서 척척 찾아 준데이!", "subtitle": "① 왼쪽: 사투리 검색 / 오른쪽: 표준어 검색\n② 옛한글도 ‘옛자모 선택’ 또는 요즘 한글로 척척!", "visual_cue": "검색창 2개 하이라이트 → 옛자모 팔레트 표시", "pause_after": 0.4, "audio_file": "audio/s4_02.wav", "duration": 16.848, "start": 160.084, "end": 176.932}, {"id": "s4_03", "scene": 4, "bg": "scene4_dict_detail.png", "speaker": "suan", "text": "어, 스피커 버튼이 두 개나 있어요!", "subtitle": "어, 스피커 버튼이 두 개나 있어요!", "visual_cue": "단어 상세 화면: 2번 하늘색 & 3번 초록색 스피커 확대", "pause_after": 0.3, "audio_file": "audio/s4_03.wav", "duration": 2.496, "start": 177.132, "end": 179.628}, {"id": "s4_04", "scene": 4, "bg": "scene4_dict_detail.png", "speaker": "grandpa", "text": "하늘색 이번은 물 흐르듯 부드러운 사투리, 초록색 삼번은 경상도 억양을 콕콕 힘줘서 들려주는기라! 아래쪽 막대로 빠르기랑 음높이도 니 귀에 맞게 바꿀 수 있데이.", "subtitle": "▶ 2번(하늘색): 부드러운 사투리\n▶ 3번(초록색): 경상도 억양 콕콕! + 빠르기·음높이 조절", "visual_cue": "2번·3번 스피커 파동 + 하단 슬라이더 좌우 이동 애니메이션", "pause_after": 0.4, "audio_file": "audio/s4_04.wav", "duration": 11.088, "start": 179.778, "end": 190.866}, {"id": "s4_05", "scene": 4, "bg": "scene4_dict_popup.png", "speaker": "suan", "text": "우와! 예문에 점선 있는 단어를 누르니까 뜻이 바로 뜨고, 그 단어로 갔다가 이전 단어로 휙 돌아올 수도 있어요! 완전 게임처럼 재밌다!", "subtitle": "예문 속 점선 단어 톡! → 뜻 팝업 & 이동 → ‘이전 단어’ 복귀!\n완전 게임처럼 재밌다!", "visual_cue": "점선 단어 클릭 손가락 아이콘 → 팝업 → 이전 단어 복귀 시연", "pause_after": 0.4, "audio_file": "audio/s4_05.wav", "duration": 8.496, "start": 191.066, "end": 199.562}, {"id": "s4_06", "scene": 4, "bg": "scene4_ending.png", "speaker": "grandpa", "text": "하하, 오늘부터 우리 수안이도 경주말 박사 다 됐구마! 자, 인자 오늘의 추천 경주어 하나 같이 들어 볼까?", "subtitle": "오늘부터 우리 수안이도 경주말 박사 다 됐구마!\n천년의 소리, 경주말을 귀로 만나 보이소!", "visual_cue": "노을 진 경주에서 웃는 할아버지와 수안이 + 사전 로고 엔딩", "pause_after": 1.5, "audio_file": "audio/s4_06.wav", "duration": 8.184, "start": 199.762, "end": 207.946}]};
+const CLIPS = TIMELINE.clips;
+const TOTAL_DUR = TIMELINE.total_duration;
+
+const SCENE_META = {
+  1: { title: "장면 1 · 천년 고도 경주 타임캡슐", color: "#d87f2a", start: 0 },
+  2: { title: "장면 2 · 재미있는 경주말 문법 & 옛말", color: "#339c62", start: CLIPS.find(c => c.scene === 2).start },
+  3: { title: "장면 3 · 경주말 발음 변신 공장", color: "#338ce0", start: CLIPS.find(c => c.scene === 3).start },
+  4: { title: "장면 4 · 초등학생도 뚝딱! 웹사전 사용법", color: "#7d52c4", start: CLIPS.find(c => c.scene === 4).start }
+};
+
+const SPEAKER_META = {
+  suan: { name: "수안 (초3)", color: "#338ce0" },
+  grandpa: { name: "경주 할아버지", color: "#d87f2a" },
+  gyeongju_demo: { name: "경주 성조 시연", color: "#2d9c62" }
+};
+
+const audio = document.getElementById("masterAudio");
+const startOverlay = document.getElementById("startOverlay");
+const btnStart = document.getElementById("btnStart");
+const btnPlayPause = document.getElementById("btnPlayPause");
+const btnSpeed = document.getElementById("btnSpeed");
+const progressBar = document.getElementById("progressBar");
+const progressFill = document.getElementById("progressFill");
+const sceneHeader = document.getElementById("sceneHeader");
+const overlayStage = document.getElementById("overlayStage");
+const subtitleBox = document.getElementById("subtitleBox");
+const speakerPill = document.getElementById("speakerPill");
+const subText = document.getElementById("subText");
+const timeTxt = document.getElementById("timeTxt");
+const sceneBtns = Array.from(document.querySelectorAll("[data-scene]"));
+
+const SPEEDS = [1.0, 1.15, 1.25];
+let speedIdx = 0;
+let lastClipId = null;
+let lastSubPhase = null;
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function setBg(bgKey) {
+  document.querySelectorAll(".bg-layer").forEach(el => {
+    el.classList.toggle("active", el.id === "bg-" + bgKey);
+  });
+}
+
+function renderOverlay(clip, prog) {
+  const cid = clip.id;
+  // Determine sub-phase so DOM only updates when state changes (silky 60fps!)
+  let phase = cid;
+  if (cid === "s3_05_demo") phase = cid + (prog < 0.52 ? "_hl" : "_hh");
+  if (cid === "s4_02") phase = cid + (prog <= 0.5 ? "_main" : "_old");
+  if (cid === "s4_04") phase = cid + (prog <= 0.55 ? "_spk" : "_sld");
+
+  if (phase === lastSubPhase && cid !== "s1_04") return;
+  lastSubPhase = phase;
+
+  if (cid === "s1_01") {
+    setBg("scene1_hanok");
+    overlayStage.innerHTML = `
+      <div class="card">
+        <div class="title-main">할배요, 경주말은 왜 노래 같아요?</div>
+        <div class="title-sub">《신라수도 경주지역 사투리 사전》 탐험</div>
+      </div>`;
+  } else if (cid === "s1_02") {
+    setBg("scene1_hanok");
+    overlayStage.innerHTML = `
+      <div class="card">
+        <div class="title-main">600년 전 세종대왕님 시대의 타임캡슐!</div>
+        <div class="title-sub">천년 수도 경주에 살아 숨 쉬는 우리말</div>
+      </div>`;
+  } else if (cid === "s1_03" || cid === "s1_04") {
+    setBg("scene1_timecapsule");
+    const f = cid === "s1_04" ? Math.min(1, prog * 1.4) : 0.2;
+    const n1 = Math.floor(41005 * f).toLocaleString();
+    const n2 = Math.floor(60310 * f).toLocaleString();
+    overlayStage.innerHTML = `
+      <div class="card">
+        <div class="title-main">천년 경주말 보물창고</div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-num">${n1}</div><div class="stat-lbl">경주어 단어</div></div>
+          <div class="stat-box blue"><div class="stat-num">${n2}</div><div class="stat-lbl">실생활 예문</div></div>
+        </div>
+        <div class="chip-row">
+          <span class="chip archaic-txt">성조 ′</span>
+          <span class="chip archaic-txt">옛받침 ㆆ</span>
+          <span class="chip archaic-txt">옛받침 ㅇㄱ</span>
+          <span class="chip">긴소리 아아</span>
+        </div>
+      </div>`;
+  } else if (cid === "s2_01" || cid === "s2_02") {
+    setBg("scene2_watermelon");
+    overlayStage.innerHTML = `
+      <div class="card" style="border-color:#339c62;">
+        <div class="title-sub" style="color:#2b8452; margin-top:0;">사전 속 수안이 예문!</div>
+        <div class="title-main" style="color:#222; margin-top:4px;">“수안이 너거는 삼 학년 학생이<br/><span style="color:#d64c28;">전부 멫이나 대노?</span>”</div>
+        <div class="title-sub">(3학년 학생이 전부 몇이나 되니?)</div>
+      </div>
+      ${cid === "s2_02" ? `
+      <div class="split-row">
+        <div class="split-card ox"><div class="ex-line">좋아하<b>‘나’</b>?</div></div>
+        <div class="split-card wh"><div class="ex-line">멫이나 대<b>‘노’</b>?</div></div>
+      </div>` : ""}`;
+  } else if (cid === "s2_03" || cid === "s2_04") {
+    setBg("scene2_watermelon");
+    overlayStage.innerHTML = `
+      <div class="split-row">
+        <div class="split-card ox">
+          <div style="font-size:13px; font-weight:800; color:#2372bd;">O / X 질문</div>
+          <div class="big-ending">-나</div>
+          <div class="ex-line">“기림책 좋아하나?”</div>
+          <div style="font-size:12px; color:#2d8a56; font-weight:800; margin-top:4px;">→ 응! / 아니!</div>
+        </div>
+        <div class="split-card wh">
+          <div style="font-size:13px; font-weight:800; color:#c24d1b;">주관식 질문</div>
+          <div class="big-ending">-노</div>
+          <div class="ex-line">“멫이나 대노?”</div>
+          <div class="ex-line" style="color:#c24d1b;">“머 묵었노?”</div>
+        </div>
+      </div>`;
+  } else if (cid === "s2_05") {
+    setBg("scene2_fox_book");
+    overlayStage.innerHTML = `
+      <div class="card">
+        <div class="title-main" style="font-size:16px;">옛날 우리말이 살아 있는 정겨운 경주말</div>
+        <div class="chip-row">
+          <span class="chip">그림책 → 기림책</span>
+          <span class="chip">수수께끼 → 수리저까이</span>
+          <span class="chip">여우 → 여시</span>
+          <span class="chip">-면→-머 · -게→-기 · 고맙심더</span>
+        </div>
+      </div>`;
+  } else if (cid === "s3_01" || cid === "s3_02") {
+    setBg("scene3_factory");
+    overlayStage.innerHTML = `
+      <div class="factory-stack">
+        <div class="card" style="border-color:#338ce0;">
+          <div class="title-main" style="color:#226ab0;">똑똑한 ‘경주말 발음 변신 공장’</div>
+          <div class="title-sub">① 이웃 소리·옛받침 → ② 음표(′)·긴소리 → ③ ㅆ→ㅅ 성조</div>
+        </div>
+        <div class="card" style="background:#fff9e6;">
+          <div style="font-size:14px; font-weight:800; color:#4a3926;">수안이 너거는 삼 학년 학생이 전부 멫이나 대노?</div>
+        </div>
+      </div>`;
+  } else if (cid === "s3_03") {
+    setBg("scene3_factory");
+    overlayStage.innerHTML = `
+      <div class="factory-stack">
+        <div class="card">
+          <div style="font-size:13px; font-weight:900; color:#b85a14;">1단계 · 이웃 소리 이어주기 & 옛받침 풀기</div>
+          <div style="font-size:14px; font-weight:800; margin-top:6px;">학년→항년 · 전부→점부 · 멫이나→메치나</div>
+          <div class="archaic-txt" style="font-size:15px; color:#c4401c; margin-top:4px;">옛받침 오시라커ᇹ디더 → 오시라커띠더</div>
+        </div>
+        <div class="card" style="border-color:#338ce0; background:#f0f8ff;">
+          <div style="font-size:13px; font-weight:900; color:#226ab0;">2단계 · 높낮이 음표(′) & 긴 소리 붙이기</div>
+          <div class="archaic-txt" style="font-size:17px; color:#18478a; margin-top:6px; line-height:1.45;">
+            [수′아니 너거′는 사암′ 항년<br/>학새이 점′부 메′치′나 대′노?]
+          </div>
+        </div>
+      </div>`;
+  } else if (cid === "s3_04" || cid === "s3_05_demo") {
+    setBg("scene3_factory");
+    const hlLit = cid === "s3_05_demo" && prog < 0.52 ? "lit" : "";
+    const hhLit = cid === "s3_05_demo" && prog >= 0.52 ? "lit" : "";
+    overlayStage.innerHTML = `
+      <div class="factory-stack">
+        <div class="card">
+          <div style="font-size:15px; font-weight:900; color:#b85214;">3단계 · 경주말은 첫소리 ‘ㅆ → ㅅ’!</div>
+          <div class="title-sub">‘쌀’도 ‘살’! 대신 음높이(성조)로 뜻을 구별해요</div>
+        </div>
+        <div class="split-row">
+          <div class="pitch-card hl ${hlLit}">
+            <div style="font-size:12px; font-weight:800; color:#2b6eb0;">물건을 사다 (買)</div>
+            <div class="archaic-txt" style="font-size:24px; color:#1b5ca8; margin:4px 0;">[사′고]</div>
+            <svg viewBox="0 0 120 54" style="width:90%; height:48px;">
+              <polyline points="12,14 54,14 68,42 108,42" fill="none" stroke="#2c8ae0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div style="font-size:12px; font-weight:800; color:#2b6eb0;">높 - 낮 (H-L)</div>
+          </div>
+          <div class="pitch-card hh ${hhLit}">
+            <div style="font-size:12px; font-weight:800; color:#b84b1b;">보따리를 싸다 (包)</div>
+            <div class="archaic-txt" style="font-size:24px; color:#c84414; margin:4px 0;">[사′고′]</div>
+            <svg viewBox="0 0 120 54" style="width:90%; height:48px;">
+              <line x1="12" y1="14" x2="108" y2="14" stroke="#e0662a" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+            <div style="font-size:12px; font-weight:800; color:#b84b1b;">높 - 높 (H-H)</div>
+          </div>
+        </div>
+      </div>`;
+  } else if (cid === "s3_06" || cid === "s3_07") {
+    setBg("scene3_factory");
+    overlayStage.innerHTML = `
+      <div class="seal">
+        <div style="font-size:13px; font-weight:800; color:#7c470c;">경주 어르신 발음 검증</div>
+        <div class="seal-pct">99.8%</div>
+        <div style="font-size:15px; font-weight:900; color:#7c470c;">초정밀 정확도!</div>
+      </div>`;
+  } else if (cid === "s4_06") {
+    setBg("scene4_ending");
+    overlayStage.innerHTML = `
+      <div class="card" style="border-color:#d87f2a;">
+        <div class="title-main">《신라수도 경주지역 사투리 사전》</div>
+        <div class="title-sub" style="color:#333; font-size:14px;">천년의 소리, 경주말을 귀로 만나 보이소!</div>
+      </div>`;
+  } else {
+    setBg("scene4_ending");
+    let imgSrc = "web_assets/01_main_screen.webp";
+    let tip = "웹사전 첫 화면 — 무엇이든 쉽게 찾아요!";
+    let rx = 50, ry = 22;
+    if (cid === "s4_02") {
+      if (prog <= 0.5) { imgSrc = "web_assets/01_main_screen.webp"; tip = "① 왼쪽: 사투리 검색 / 오른쪽: 표준어 검색"; rx = 68; ry = 18; }
+      else { imgSrc = "web_assets/02_old_hangul_palette.webp"; tip = "② 옛자모 선택 팔레트 · 요즘 한글로도 검색 OK!"; rx = 66; ry = 25; }
+    } else if (cid === "s4_03" || (cid === "s4_04" && prog <= 0.55)) {
+      imgSrc = "web_assets/04_word_detail.webp"; tip = "▶ 2번(부드럽게) · 3번(경상도 억양 콕!)"; rx = 25; ry = 59;
+    } else if (cid === "s4_04") {
+      imgSrc = "web_assets/07_sliders_view.webp"; tip = "하단 막대로 빠르기·음높이 내 귀에 맞게 조절!"; rx = 50; ry = 82;
+    } else if (cid === "s4_05") {
+      imgSrc = "web_assets/05_example_word_popup.webp"; tip = "예문 속 점선 단어 톡! → 뜻 팝업 & 이전 단어 복귀"; rx = 50; ry = 55;
+    }
+    overlayStage.innerHTML = `
+      <div class="card" style="border-color:#7d52c4; padding:8px 12px;">
+        <div style="font-size:clamp(11px, 3vw, 14px); font-weight:800; color:#5a32a3;">${tip}</div>
+      </div>
+      <div class="phone-frame">
+        <div class="phone-screen">
+          <img src="${imgSrc}" alt="경주 사투리 사전 화면" />
+          <div class="tap-ring" style="left:${rx}%; top:${ry}%;"></div>
+        </div>
+      </div>`;
+  }
+}
+
+function syncFrame() {
+  const t = audio.currentTime || 0;
+  const pct = Math.min(100, (t / TOTAL_DUR) * 100);
+  progressFill.style.width = pct + "%";
+  timeTxt.textContent = `${fmtTime(t)} / ${fmtTime(TOTAL_DUR)}`;
+
+  let cur = CLIPS[0];
+  for (let i = 0; i < CLIPS.length; i++) {
+    if (t >= CLIPS[i].start) cur = CLIPS[i];
+  }
+  const localT = Math.max(0, t - cur.start);
+  const prog = Math.min(1, localT / Math.max(0.2, cur.duration));
+
+  // Scene header & progress color
+  const sm = SCENE_META[cur.scene];
+  sceneHeader.textContent = sm.title;
+  sceneHeader.style.background = sm.color;
+  progressFill.style.background = sm.color;
+  sceneBtns.forEach(b => b.classList.toggle("scene-on", Number(b.dataset.scene) === cur.scene));
+
+  // Speaker & subtitle
+  if (cur.id !== lastClipId) {
+    lastClipId = cur.id;
+    const sp = SPEAKER_META[cur.speaker];
+    speakerPill.textContent = sp.name;
+    speakerPill.style.background = sp.color;
+    subtitleBox.style.borderColor = sp.color;
+    subText.textContent = cur.subtitle;
+  }
+
+  renderOverlay(cur, prog);
+
+  if (!audio.paused && !audio.ended) {
+    requestAnimationFrame(syncFrame);
+  }
+}
+
+function startPlay() {
+  startOverlay.classList.add("hidden");
+  audio.playbackRate = SPEEDS[speedIdx];
+  audio.play().then(() => {
+    btnPlayPause.textContent = "⏸ 일시정지";
+    requestAnimationFrame(syncFrame);
+  }).catch(err => console.warn(err));
+}
+
+btnStart.addEventListener("click", startPlay);
+
+btnPlayPause.addEventListener("click", () => {
+  if (audio.ended) {
+    audio.currentTime = 0;
+    startPlay();
+  } else if (audio.paused) {
+    startPlay();
+  } else {
+    audio.pause();
+    btnPlayPause.textContent = "▶ 재생";
+  }
+});
+
+btnSpeed.addEventListener("click", () => {
+  speedIdx = (speedIdx + 1) % SPEEDS.length;
+  audio.playbackRate = SPEEDS[speedIdx];
+  btnSpeed.textContent = SPEEDS[speedIdx].toFixed(2).replace(/\.00$/, ".0") + "x";
+});
+
+sceneBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    const sc = Number(btn.dataset.scene);
+    audio.currentTime = SCENE_META[sc].start;
+    lastSubPhase = null;
+    if (audio.paused) startPlay();
+    else syncFrame();
+  });
+});
+
+progressBar.addEventListener("click", (e) => {
+  const rect = progressBar.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  audio.currentTime = ratio * TOTAL_DUR;
+  lastSubPhase = null;
+  syncFrame();
+});
+
+audio.addEventListener("ended", () => {
+  btnPlayPause.textContent = "↻ 다시보기";
+});
+
+// 초기 첫 장면 렌더
+syncFrame();
+</script>
+</body>
+</html>
