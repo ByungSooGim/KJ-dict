@@ -1,5 +1,5 @@
 {
-  "total_duration": 213.05,
+  "total_duration": 220.99,
   "fps": 30,
   "width": 1080,
   "height": 1920,
@@ -190,16 +190,15 @@
       "id": "s3_05_demo",
       "scene": 3,
       "bg": "scene3_factory.png",
-      "speaker": "gyeongju_demo",
-      "custom_pitch_demo": true,
-      "text": "밤, 바암, 날린다, 날리이다",
+      "speaker": "grandpa",
+      "text": "깜깜한 밤은 짧게, 밤! 맛있는 군밤은 길게, 바암! 그리고 연을 날릴 땐 첫 글자를 높여서 날린다! 눈이 날릴 땐 둘째 글자를 높여서 날리이다! 이렇게 구별하는기라.",
       "subtitle": "장음: 깜깜한 [밤′](짧게) vs 군밤 [바암′](길~게)\n강세: 연을 [날′린다](높-낮 ↘) vs 눈이 [날리′이다](낮-높 ↗)",
-      "visual_cue": "밤(짧게 vs 길게) & 날리다(높-낮 vs 낮-높) 동철자 이발음 시연",
+      "visual_cue": "밤(짧게 vs 길게) & 날리다(높-낮 vs 낮-높) 할아버지 자연 발음 시연",
       "pause_after": 0.4,
       "audio_file": "audio/s3_05_demo.wav",
-      "duration": 7.444,
+      "duration": 15.384,
       "start": 137.616,
-      "end": 145.06
+      "end": 153.0
     },
     {
       "id": "s3_06",
@@ -212,8 +211,8 @@
       "pause_after": 0.3,
       "audio_file": "audio/s3_06.wav",
       "duration": 6.024,
-      "start": 145.26,
-      "end": 151.284
+      "start": 153.2,
+      "end": 159.224
     },
     {
       "id": "s3_07",
@@ -226,8 +225,8 @@
       "pause_after": 0.7,
       "audio_file": "audio/s3_07.wav",
       "duration": 7.944,
-      "start": 151.434,
-      "end": 159.378
+      "start": 159.374,
+      "end": 167.318
     },
     {
       "id": "s4_01",
@@ -240,8 +239,8 @@
       "pause_after": 0.3,
       "audio_file": "audio/s4_01.wav",
       "duration": 4.56,
-      "start": 159.728,
-      "end": 164.288
+      "start": 167.668,
+      "end": 172.228
     },
     {
       "id": "s4_02",
@@ -254,8 +253,8 @@
       "pause_after": 0.4,
       "audio_file": "audio/s4_02.wav",
       "duration": 16.848,
-      "start": 164.438,
-      "end": 181.286
+      "start": 172.378,
+      "end": 189.226
     },
     {
       "id": "s4_03",
@@ -268,8 +267,8 @@
       "pause_after": 0.3,
       "audio_file": "audio/s4_03.wav",
       "duration": 2.496,
-      "start": 181.486,
-      "end": 183.982
+      "start": 189.426,
+      "end": 191.922
     },
     {
       "id": "s4_04",
@@ -282,8 +281,8 @@
       "pause_after": 0.4,
       "audio_file": "audio/s4_04.wav",
       "duration": 11.088,
-      "start": 184.132,
-      "end": 195.22
+      "start": 192.072,
+      "end": 203.16
     },
     {
       "id": "s4_05",
@@ -296,8 +295,8 @@
       "pause_after": 0.4,
       "audio_file": "audio/s4_05.wav",
       "duration": 8.496,
-      "start": 195.42,
-      "end": 203.916
+      "start": 203.36,
+      "end": 211.856
     },
     {
       "id": "s4_06",
@@ -310,8 +309,8 @@
       "pause_after": 1.5,
       "audio_file": "audio/s4_06.wav",
       "duration": 8.184,
-      "start": 204.116,
-      "end": 212.3
+      "start": 212.056,
+      "end": 220.24
     }
   ]
 }
